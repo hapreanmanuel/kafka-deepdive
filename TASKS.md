@@ -1,0 +1,42 @@
+# Kafka Deepdive: tasks
+
+Local working notes. The scenario plan is `ROADMAP.md`; built scenarios are in the README; the
+target questions are in `QUESTIONS.md`.
+
+## Setup
+
+- Java 21, as in ticket-day.
+- Docker must be running for the tests. Docker's data lives on `D:` (the HDD), so container
+  start-up time matters: keep one Kafka container per test run, shared across test classes.
+
+## Now
+
+- Current: 01-partitions-and-key-ordering, prepared and verified, for Manu to commit and solve.
+  Next on the roadmap: offset-commits.
+- Open: GitHub remote or local only (local for now).
+- Drill candidates from 01:
+  - A topic has three partitions and its records are keyed by player id. What does a consumer
+    group guarantee about the order of one player's events, and about two different players'
+    events?
+  - A keyed topic goes from three partitions to six while consumers are behind. Where do a
+    player's new records go, what happens to their old ones, and what can a consumer then
+    process out of order? Why doesn't every producer switch at the same moment?
+  - A consumer hands every polled record to a fixed thread pool to go faster. What breaks, and
+    how do you process in parallel without breaking per-key order?
+  - What does the idempotent producer protect against, and what doesn't it?
+
+## Session log
+
+- 2026-12-02: repository set up from ticket-day's model: CLAUDE.md, README, ROADMAP, QUESTIONS,
+  TASKS; `git init` on `main`. Roadmap agreed: core
+  of 8, left-out topics listed. From SoloClaudeStyle: claims name their source, a blind subagent
+  writes the reference solution, fix the source when stuck.
+- 2026-12-02: folder renamed to `kafka-deepdive`; ticket-day keeps its own outbox scenario. Each
+  scenario gets a READER.md (angles, real stories, sources). `kafka` harness (apache/kafka:4.1.1,
+  KRaft, tmpfs) and 01-partitions-and-key-ordering prepared: steps replay partitions in every
+  order (key choice, scale-out guarded by lag), step 3 runs the real consumer with a spied
+  wallet. Verified: as shipped 4 red, 1 green; blind Sonnet reference all green, after its gap
+  list fixed the README; wrong solutions (bet-id keys, "no active members" guard, sequential
+  loop, invokeAll per batch) each fail. Found on the way: a running producer keeps sending to
+  the old partition count until its metadata refresh, and Mockito's inline spies keep
+  `synchronized`, so WalletService locks on a private object.
