@@ -41,4 +41,6 @@ target questions are in `QUESTIONS.md`.
   the old partition count until its metadata refresh, and Mockito's inline spies keep
   `synchronized`, so WalletService locks on a private object.
 - 2026-12-03: drafts for the seven remaining core scenarios in `planned/` (lesson, planned steps,
-  reader with sources); no code, not built or verified.
+  reader with sources); no code, not built or verified. Five outside references reviewed and
+  added to the readers (kloia, Azure Service Bus sessions, Stripe webhooks, InfoQ Go pipeline,
+  DynamoDB Streams); offset-commits gains a step on committing when records finish out of order.

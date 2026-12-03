@@ -12,7 +12,7 @@ live with, and at-least-once plus idempotent processing is the usual answer.
 
 ## Steps
 
-The thread: who commits, then when, then how.
+The thread: who commits, then when, then how, then what when records finish out of order.
 
 1. **Auto-commit.** The given consumer runs with `enable.auto.commit=true` (the default) and hands
    records to a worker. A crash after the commit but before the worker finished loses bets.
@@ -22,6 +22,10 @@ The thread: who commits, then when, then how.
 3. **`commitSync` and `commitAsync`.** Async commits for throughput, and why a failed async commit
    is not retried (a later commit may already have succeeded); the usual pattern of async in the
    loop and sync on shutdown.
+4. **Records finishing out of order.** With the lanes from partitions-and-key-ordering, records of
+   one partition finish out of offset order: offset 7 can be done while 5 is still running.
+   Committing the highest finished offset skips 5 if the consumer crashes. Fix: commit only up to
+   the highest offset below which every record has finished (the contiguous watermark), + 1.
 
 ## Tools
 

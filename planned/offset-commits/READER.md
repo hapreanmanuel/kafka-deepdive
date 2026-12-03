@@ -34,6 +34,16 @@ the next `poll()`, that is at-least-once. Hand the records to another thread and
 - Committed offsets expire: a group with no members keeps them for `offsets.retention.minutes`
   (default 7 days); after that, `auto.offset.reset` decides where the group starts.
 
+## Committing with parallel processing
+
+A consumer that processes one partition's records in parallel (lanes by key) finishes them out of
+offset order. The committed offset is one number per partition and means "everything before this
+is done", so it can only move up to the first record still unfinished: the **contiguous
+watermark**. Records finished beyond it are processed again after a crash, which is at-least-once
+as usual. The Confluent Parallel Consumer tracked this per record for the same reason; a published
+Go pipeline for per-session ordering does the same, committing only the highest contiguous
+completed offset.
+
 ## Key points
 
 - The committed offset is the next record to read, per partition, per group.
@@ -48,3 +58,6 @@ the next `poll()`, that is at-least-once. Hand the records to another thread and
 - [`KafkaConsumer` Javadoc: offsets and consumer position, manual offset control](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)
 - [Kafka documentation: design, message delivery semantics](https://kafka.apache.org/documentation/#semantics)
 - [Kafka documentation: broker configs, `offsets.retention.minutes`](https://kafka.apache.org/documentation/#brokerconfigs_offsets.retention.minutes)
+- [InfoQ: Building a session-ordered Kafka pipeline in Go (2026)](https://www.infoq.com/articles/apache-kafka-golang-session-ordered-pipeline/):
+  contiguous watermark commits, draining on revocation
+- [Introducing the Confluent Parallel Consumer](https://www.confluent.io/blog/introducing-confluent-parallel-message-processing-client/)

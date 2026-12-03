@@ -41,6 +41,10 @@ the partitions are already gone (the member was removed), so committing there fa
 removed for being slow learns it only at its next `poll()`, after it may have written results for
 records another member now owns: that duplicate is why processing still has to be idempotent.
 
+With processing spread over worker threads, "commit what was processed" first means waiting for
+the work in flight. One published Go pipeline marks the revoked partitions, waits for their
+in-flight records, and commits the last contiguous offset before giving them up.
+
 ## Key points
 
 - A rebalance hands uncommitted work to another consumer, which processes it again.
@@ -59,3 +63,4 @@ records another member now owns: that duplicate is why processing still has to b
 - [KIP-345: Introduce static membership protocol](https://cwiki.apache.org/confluence/display/KAFKA/KIP-345%3A+Introduce+static+membership+protocol+to+reduce+consumer+rebalances)
 - [KIP-429: Kafka Consumer Incremental Rebalance Protocol](https://cwiki.apache.org/confluence/display/KAFKA/KIP-429%3A+Kafka+Consumer+Incremental+Rebalance+Protocol)
 - [KIP-848: The Next Generation of the Consumer Rebalance Protocol](https://cwiki.apache.org/confluence/display/KAFKA/KIP-848%3A+The+Next+Generation+of+the+Consumer+Rebalance+Protocol)
+- [InfoQ: Building a session-ordered Kafka pipeline in Go (2026)](https://www.infoq.com/articles/apache-kafka-golang-session-ordered-pipeline/)

@@ -39,6 +39,22 @@ the header.
 A check-then-insert ("if not processed, process") without a constraint is a race: two attempts can
 both pass the check. The database constraint is what makes it correct.
 
+## The receiver's side: webhooks
+
+Stripe's webhooks are at-least-once delivery from a company that moves money, and its
+documentation says what that means for the receiver:
+
+- events are retried for up to three days in live mode, with exponential backoff, until the
+  endpoint answers with a 2xx status;
+- events are not guaranteed to arrive in the order they were generated;
+- the receiver deduplicates on the event id, and can get two different events describing the same
+  change, so it also checks the object id and event type;
+- the event's creation time has one-second resolution and is not a reliable ordering or
+  "already processed" check;
+- the endpoint answers quickly and processes asynchronously, so slow work doesn't cause retries.
+
+The same rules apply to any Kafka consumer: redelivery, no order across keys, dedupe on an id.
+
 ## What Kafka does and doesn't deduplicate
 
 The idempotent producer removes duplicates caused by its own retries, per partition, within one
@@ -58,4 +74,5 @@ a database write: those need keys the application owns.
 - [Brandur Leach: Implementing Stripe-like idempotency keys in Postgres](https://brandur.org/idempotency-keys)
 - [IETF draft: The Idempotency-Key HTTP Header Field](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)
 - [Stripe API reference: idempotent requests](https://docs.stripe.com/api/idempotent_requests)
+- [Stripe: Receive Stripe events in your webhook endpoint](https://docs.stripe.com/webhooks)
 - [PostgreSQL documentation: INSERT ... ON CONFLICT](https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT)

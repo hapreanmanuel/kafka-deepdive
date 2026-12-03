@@ -24,6 +24,10 @@ partition. That's the key. A good key is the smallest unit whose events must sta
 | game table id | everyone at one table | low | one busy table becomes a bottleneck |
 | constant | everything | one partition | the whole topic is as fast as one consumer |
 
+The order exists only inside one partition of one topic. Two related events published to two
+different topics ("bet placed" on one, "bet settled" on another) have no order relative to each
+other at all, whatever their keys: events that must stay in order share a topic as well as a key.
+
 The wallet needs player order, so player id is the key. A whale who plays thousands of rounds an
 hour makes their partition busier than others, which is the usual price of a key: **ordering
 scope against parallelism**, and hot keys.
@@ -113,6 +117,11 @@ error: that's a new record as far as Kafka knows (idempotency-keys-and-deduplica
 - **Google Pub/Sub:** no partitions to manage. A message can carry an **ordering key**, and Pub/Sub
   delivers messages with the same key in order, while different keys go out in parallel. Kafka's
   key-to-partition mapping is handled by the service, at the cost of throughput per key.
+- **Azure Service Bus:** **sessions**. Messages carry a session id; a receiver that accepts a
+  session gets an exclusive lock on it and its messages in order, while other sessions go to
+  other receivers. The same per-key idea as Pub/Sub's ordering keys, with the lock made explicit.
+- **DynamoDB Streams:** the change stream of a table is ordered per item (per primary key), not
+  across items, and keeps records for 24 hours.
 - **A database:** a table has no order of delivery at all; an outbox or a change stream adds one
   (transactional-outbox).
 
@@ -136,6 +145,15 @@ records in parallel by key, tracked offsets per record, and became a widely used
 library. Confluent later deprecated it and points to Kafka's share groups for similar needs; share
 groups don't keep per-key order, so for that use case the library lives on in a community fork.
 
+**Cashback events on two topics, 2025.** An online grocery platform published "order cashback
+created" and "order cashback updated" events to separate topics, and its consumers sometimes
+processed an update before the creation it changed. Adding partitions was ruled out because it
+doesn't restore order. The fix was one topic for all of an order's cashback events, keyed by order
+id, with a Spring consumer dispatching by event type, plus a replay endpoint that republishes an
+order's events in time order to recover. Two gaps a reader of this scenario can spot: the post
+doesn't mention the producer settings that keep retries from reordering, and a replay republishes
+events consumers have already seen, so they need deduplication.
+
 **Sizing partitions up front.** Confluent's early guidance on choosing the number of partitions
 (Jun Rao, 2015) already advised over-partitioning keyed topics for the throughput expected later,
 because changing the count afterwards breaks the key-to-partition mapping that consumers rely on.
@@ -144,7 +162,8 @@ The advice is still the standard answer.
 ## Key points
 
 - Kafka orders per partition only. The key chooses what shares a partition, so key by the entity
-  whose events must stay in order, and no finer.
+  whose events must stay in order, and no finer. Events on different topics have no order
+  between them.
 - Partition = hash(key) % partitions. Change the count and keys move, old records stay: plan the
   count up front, or migrate deliberately.
 - A consumer keeps the order only if it processes each key's records one after another; parallel
@@ -173,3 +192,8 @@ The advice is still the standard answer.
 - [RabbitMQ: single active consumer](https://www.rabbitmq.com/docs/consumers#single-active-consumer),
   [consistent hash exchange](https://github.com/rabbitmq/rabbitmq-server/tree/main/deps/rabbitmq_consistent_hash_exchange)
 - [Google Pub/Sub: ordering messages](https://cloud.google.com/pubsub/docs/ordering)
+- [Azure Service Bus: message sessions](https://learn.microsoft.com/en-us/azure/service-bus-messaging/message-sessions)
+- [DynamoDB Streams: change data capture](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html)
+- [kloia: How we solved Kafka event sequencing in our online grocery application (2025)](https://www.kloia.com/blog/how-we-solved-kafka-event-sequencing-in-our-online-grocery-application)
+- [InfoQ: Building a session-ordered Kafka pipeline in Go (2026)](https://www.infoq.com/articles/apache-kafka-golang-session-ordered-pipeline/):
+  lanes per session key, as in step 3
