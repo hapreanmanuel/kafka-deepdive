@@ -3,6 +3,9 @@
 The scenarios still to build, in the order they're meant to be built. Each is named after its
 lesson and gets its number when it's built. Built scenarios are listed in the README.
 
+Each core scenario has a draft in `planned/<lesson-name>/`: the lesson, the planned steps, and a
+first reader with sources. Building a scenario moves its draft to `NN-lesson-name`.
+
 ## Consuming
 
 - **offset-commits:** after a deploy, some bets are never settled and others are settled twice.

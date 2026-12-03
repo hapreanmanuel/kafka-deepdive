@@ -40,3 +40,5 @@ target questions are in `QUESTIONS.md`.
   loop, invokeAll per batch) each fail. Found on the way: a running producer keeps sending to
   the old partition count until its metadata refresh, and Mockito's inline spies keep
   `synchronized`, so WalletService locks on a private object.
+- 2026-12-03: drafts for the seven remaining core scenarios in `planned/` (lesson, planned steps,
+  reader with sources); no code, not built or verified.

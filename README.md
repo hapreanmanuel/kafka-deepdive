@@ -24,6 +24,7 @@ behind it, and works through it in steps with given tests.
   groups
 - `database`: the shared PostgreSQL container and schema migrations
 - `NN-name`: one module per scenario, with its own README
+- `planned`: drafts of the scenarios still to build: lesson, planned steps, reader
 
 ## Scenarios
 
