@@ -1,0 +1,81 @@
+# Test techniques
+
+The tools and tricks the scenarios' tests use to make a failure happen on cue and measure it.
+They are test techniques: useful in any integration test suite, never patterns for the service
+itself.
+
+## A real broker per test run
+
+- **Testcontainers** starts a Kafka broker in Docker from a fixed image (`DeepdiveKafka` in the
+  `kafka` module). The container is started in a static initializer, so the first test class that
+  touches it starts it and every other class in the JVM reuses it. Testcontainers' cleanup
+  container (Ryuk) removes it when the JVM exits.
+- **Unique names per test.** Every test creates its own topic and consumer group
+  (`DeepdiveKafka.uniqueName`), so tests never see each other's records or offsets, and there is
+  nothing to clean up between them.
+- **Short timeouts set in the test.** Where a scenario depends on session or poll timeouts, the
+  test sets them low explicitly, so a rebalance takes seconds, not minutes.
+
+## Reading a topic without a group
+
+`TopicReplay.read` uses a consumer with **`assign()`** instead of `subscribe()`: it takes the
+partitions it names directly, with no consumer group, no rebalance and no committed offsets. It
+then **`seekToBeginning`**, asks for each partition's **`endOffsets`**, and polls until its position
+reaches them. That reads exactly what is in the topic at that moment, partition by partition.
+
+## Playing every order a group could produce
+
+Kafka only promises order within a partition; a consumer group may process partitions in any
+interleaving. Instead of hoping a real group hits the bad interleaving, `TopicReplay.everyOrder`
+replays the partitions one after another into a fresh `WalletService`, in **every permutation**
+(3 partitions: 6 orders; 6 partitions: 720). If any order produces a rejection, a real group can
+eventually produce it too. This turns a timing-dependent bug into a deterministic test.
+
+## Setting a group's position by hand
+
+To stand for "the wallet is behind" or "the wallet has caught up" without running a consumer, the
+test writes the group's committed offsets directly: `Admin.listOffsets` (with
+`OffsetSpec.earliest()` or `latest()`) finds the first or last offset of each partition, and
+`Admin.alterConsumerGroupOffsets` commits them for the group. This works only while the group has
+no active members.
+
+## Making a race happen on cue
+
+- **Mockito spy.** `spy(new WalletService())` wraps a real object: every call runs the real method
+  unless the test says otherwise. `doAnswer(call -> { Thread.sleep(1000); return
+  call.callRealMethod(); }).when(wallet).apply(argThat(...))` makes chosen calls slow first, the
+  way a busy database would, and then runs the real code. The production code needs no hooks.
+- **Watch out for `synchronized`.** Mockito 5's default (inline) mock maker keeps a method's
+  `synchronized` modifier, so a delay added to a synchronized method runs while holding its lock and
+  blocks every other thread. `WalletService` locks on a private object inside its methods for
+  that reason.
+- **`CountDownLatch`.** The spy counts a latch down when the slow call starts, so the test knows the
+  exact moment to begin measuring.
+
+## Running the code under test in the background
+
+- **A consumer on its own thread.** Step tests submit the `WalletConsumer` (a `Runnable`) to a
+  single-thread executor, and stop it in a try-with-resources `close()`: `wakeup()` makes its
+  `poll()` throw, the loop ends, the consumer closes.
+- **Awaitility.** `await().atMost(Duration.ofSeconds(30)).until(() -> wallet.appliedCount() == 4)`
+  polls a condition until it holds or the time runs out. Asynchronous work gets a generous upper
+  bound instead of a fixed sleep.
+- **Wide margins.** Where time is part of the assertion, the gap is large (a five-second delay
+  against a two-second limit), so a slow machine doesn't make the test flaky.
+
+## Reading a test
+
+- **Given / When / Then** comments mark setup, the action under test, and the checks.
+- **Failure messages** state the damage in business terms and hint where to look, without naming
+  the fix.
+- **Every test logs what it measured,** passing or not: partitions per player, orders replayed,
+  rejections, how long a player waited. Read the log even when the test is green.
+
+## Sources
+
+- [Testcontainers: Kafka module](https://java.testcontainers.org/modules/kafka/),
+  [singleton containers](https://java.testcontainers.org/test_framework_integration/manual_lifecycle_control/#singleton-containers)
+- [`KafkaConsumer` Javadoc: manual partition assignment, `seek`, `endOffsets`](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)
+- [`Admin` Javadoc: `listOffsets`, `alterConsumerGroupOffsets`](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/admin/Admin.html)
+- [Mockito: spying on real objects](https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#spy)
+- [Awaitility usage](https://github.com/awaitility/awaitility/wiki/Usage)

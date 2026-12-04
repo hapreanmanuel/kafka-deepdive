@@ -25,6 +25,7 @@ behind it, and works through it in steps with given tests.
 - `database`: the shared PostgreSQL container and schema migrations
 - `NN-name`: one module per scenario, with its own README
 - `planned`: drafts of the scenarios still to build: lesson, planned steps, reader
+- `docs`: background that spans scenarios
 
 ## Scenarios
 
@@ -33,6 +34,14 @@ behind it, and works through it in steps with given tests.
 
 Planned scenarios, in build order: [ROADMAP.md](ROADMAP.md). The questions this repository
 answers: [QUESTIONS.md](QUESTIONS.md).
+
+## Background
+
+- [Kafka client code in a real service](docs/kafka-client-code.md): what production producer and
+  consumer code looks like, and which code in a scenario is the service and which is test
+  scaffolding
+- [Test techniques](docs/test-techniques.md): the tools and tricks the tests use to force a
+  failure on cue and measure it
 
 ## Running
 

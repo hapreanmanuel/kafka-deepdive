@@ -84,6 +84,11 @@ wraps the `WalletService` in a Mockito **spy**: every call still runs the real m
 test makes some calls slow first, the way a busy database would. The production code has no
 hooks for it.
 
+Everything in `src/test` (`TopicReplay`, `WalletDay`, the spies, committing a group's offsets by
+hand through `Admin`) is test scaffolding: techniques to force a failure on cue and measure it,
+not patterns for the service. The service is `src/main`. [Test techniques](../docs/test-techniques.md)
+explains each of them.
+
 ## Steps
 
 Where ordering is decided, from the producer to the consumer's threads:
@@ -149,6 +154,29 @@ another player's events, published after it, must be applied within two seconds 
 pass only when each player's events are applied one after another, and different players' events
 don't wait for each other. The two players are `player-whale` and `player-minnow`: if your design
 picks a thread from the key, check that these two keys don't get the same one.
+
+## In a real service
+
+The service code here takes shortcuts that aren't the lesson. A production wallet would differ
+like this (more in [Kafka client code in a real service](../docs/kafka-client-code.md)):
+
+- **Blocking sends.** `publish` waits for every record (`send().get()`), so the tests know each
+  event is stored before they read the topic. A real publisher sends asynchronously with a
+  callback, and waits only where the caller needs the confirmation.
+- **Clients built inside each class.** The publisher and the consumer create their own clients
+  from a bootstrap address. A real service creates one shared producer at start-up, takes all
+  client settings from configuration, and passes the clients in, which also allows unit tests
+  with `MockProducer` and `MockConsumer`.
+- **Defaults left implicit.** `acks`, idempotence and `client.id` aren't stated. A real service
+  writes down the settings its guarantees depend on.
+- **Balances in memory.** `WalletService` keeps balances in a map; a real wallet keeps them in a
+  database, which brings the dual write (transactional-outbox) and duplicate handling
+  (idempotency-keys-and-deduplication) with it.
+- **Auto-commit and no error handling per record.** Offsets are committed automatically and a
+  failing event isn't handled; both are scenarios of their own (offset-commits,
+  retries-and-dead-letter-topics).
+- **Scale-out from code.** Partition counts are usually changed by the team that owns the topic,
+  through infrastructure-as-code or an operations runbook, not by a service.
 
 ## Running
 

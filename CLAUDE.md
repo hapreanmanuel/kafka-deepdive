@@ -56,6 +56,8 @@ production: well enough to explain it on the fly, failure case included.
   every tool, client setting and test pattern it uses.
 - The README lists its sources (Kafka documentation, KIPs, client Javadoc) before the
   investigation path.
+- An "In a real service" section, before Running, lists what the scenario's service code does
+  differently from production on purpose, and what production does instead.
 - The README ends with an investigation path: which tools a symptom like this calls for, and
   which other scenarios it connects to. After solving, Manu adds a findings section: what was
   measured, what surprised, and the takeaway in Manu's words.
@@ -79,6 +81,15 @@ production: well enough to explain it on the fly, failure case included.
   `<Thing>Service`; `repository` holds database access, named `<Entity>Repository`; `model`
   holds records and events, named as plain nouns. Diagnostic helpers live in `tooling`. Test
   classes stay in the root package.
+- `src/main` is the service and follows `docs/kafka-client-code.md` wherever the step's mistake
+  isn't involved: shared clients, asynchronous sends unless confirmation is needed, the
+  settings that matter stated explicitly, clients passed in as `Producer`/`Consumer`/`Admin`.
+  Infrastructure that teaches nothing about Kafka (a configuration framework, dependency
+  injection outside Spring modules, metrics backends) stays out. Every shortcut a scenario still
+  takes is named in its README's "In a real service" section.
+- `src/test` is scaffolding, and the README's "How the tests work" says so and links
+  `docs/test-techniques.md`, which explains every technique the tests use: its helpers and
+  tricks are test techniques, never patterns for the service.
 - Production code carries no test hooks (no `Runnable` parameters to interleave). Tests reach in
   the way real test suites do: a Mockito spy on a handler or repository that acts at the right
   moment, a consumer that stops without closing to stand for a crash, a second consumer joining

@@ -44,3 +44,7 @@ target questions are in `QUESTIONS.md`.
   reader with sources); no code, not built or verified. Five outside references reviewed and
   added to the readers (kloia, Azure Service Bus sessions, Stripe webhooks, InfoQ Go pipeline,
   DynamoDB Streams); offset-commits gains a step on committing when records finish out of order.
+- 2026-12-04: `docs/kafka-client-code.md` (production producer and consumer code, service versus
+  test scaffolding); CLAUDE.md rule that `src/main` follows it and READMEs get an "In a real
+  service" section; 01's README gets that section. 01's code left as is while Manu solves it; the
+  rule applies from offset-commits on. `docs/test-techniques.md` explains the tests' tools.
