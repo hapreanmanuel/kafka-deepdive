@@ -30,8 +30,8 @@ public class WalletEventPublisher implements AutoCloseable {
 
     /** Sends the event and waits until the broker has stored it. */
     public void publish(WalletEvent event) {
-        // keyed by the event's own id: unique keys spread the load evenly over the partitions
-        ProducerRecord<String, WalletEvent> record = new ProducerRecord<>(topic, event.eventId(), event);
+        // Keyed by the player's id: messages for the same player go to the same partition
+        ProducerRecord<String, WalletEvent> record = new ProducerRecord<>(topic, event.playerId(), event);
         try {
             producer.send(record).get();
         } catch (InterruptedException e) {

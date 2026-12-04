@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 /**
  * Reads the wallet topic and applies each event to the wallet. Runs its poll loop on the thread
@@ -31,8 +32,8 @@ public class WalletConsumer implements Runnable, AutoCloseable {
     private final KafkaConsumer<String, WalletEvent> consumer;
     private final String topic;
     private final WalletService wallet;
-    // events are applied in parallel, so the wallet keeps up at peak hours
-    private final ExecutorService workers = Executors.newFixedThreadPool(THREADS);
+    // events are applied in parallel across players, in order per player, so the wallet keeps up at peak hours
+    private final KeyedExecutor workers = new KeyedExecutor(THREADS);
 
     public WalletConsumer(String bootstrapServers, String topic, String groupId, WalletService wallet) {
         this.consumer = new KafkaConsumer<>(Map.of(
@@ -50,9 +51,12 @@ public class WalletConsumer implements Runnable, AutoCloseable {
         try {
             consumer.subscribe(List.of(topic));
             while (true) {
+                // polls and waits at most 100 ms
                 ConsumerRecords<String, WalletEvent> records = consumer.poll(Duration.ofMillis(100));
+
                 for (ConsumerRecord<String, WalletEvent> record : records) {
-                    workers.submit(() -> wallet.apply(record.value()));
+                    // keyed by playerId, so that all events for one player run on the same thread
+                    workers.submit(record.value().playerId(), () -> wallet.apply(record.value()));
                 }
             }
         } catch (WakeupException e) {
@@ -62,11 +66,42 @@ public class WalletConsumer implements Runnable, AutoCloseable {
         }
     }
 
-    /** Stops the poll loop and waits until every event already handed to a worker thread is applied. */
+    /**
+     * Stops the poll loop and waits until every event already handed to a worker thread is applied.
+     */
     @Override
     public void close() throws InterruptedException {
         consumer.wakeup();
         workers.shutdown();
         workers.awaitTermination(10, TimeUnit.SECONDS);
     }
+
+    private static final class KeyedExecutor {
+
+        private final List<ExecutorService> executors;
+
+        public KeyedExecutor(int stripes) {
+            this.executors = IntStream.range(0, stripes)
+                    .mapToObj(i -> Executors.newSingleThreadExecutor())
+                    .toList();
+        }
+
+        public void submit(String key, Runnable task) {
+            int index = Math.floorMod(key.hashCode(), executors.size());
+
+            executors.get(index).execute(task);
+        }
+
+        public void shutdown() {
+            executors.forEach(ExecutorService::shutdown);
+        }
+
+        public void awaitTermination(long timeout, TimeUnit unit) throws InterruptedException {
+            long deadline = System.nanoTime() + unit.toNanos(timeout);
+            for (ExecutorService executor : executors) {
+                executor.awaitTermination(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+            }
+        }
+    }
+
 }

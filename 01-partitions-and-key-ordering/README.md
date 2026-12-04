@@ -240,16 +240,52 @@ rebalances-mid-batch (a partition moving to another consumer is another way orde
 ### Questions
 1. Wallet events were keyed by event id and every partition was read in order. Why did the
    wallet still reject a player's bet?
+
+   The event id did not guarantee that all records for the same players land in the same
+   partition, so it was changed to key by playerId instead. Kafka guarantees ordering only within
+   a partition.
+
 2. A topic goes from three partitions to six. Which of a player's records move, which stay,
    and why might a running producer keep using three?
+
+   If the number of partitions grows, the records which were published stay in the partition they
+   were published in, but new records with the same key might go to another partition. 
+   The producer refreshes the topic metadata, like number of partitions periodically,
+   around once every 5 minutes by default.
+
 3. Admin.listConsumerGroupOffsets returns no entry for one partition. What does that say, and
    what is that partition's lag?
+
+   If it returns no entry, it means that the consumer group has never committed an offset in the
+   partition. The partition is lagging behind by the end offset of the partition, also readable
+   from the kafka admin.
+
 4. A consumer hands polled records to a fixed pool of eight threads. How can two events from
    the same partition end up applied in the wrong order?
-5. Why do per-player lanes still keep order when the wallet runs as three instances?
+
+   If we submit the tasks to a thread pool executor, we have no control on which thread it will
+   end up running, so events may be processed out of order if we split the work in threads, even
+   if the partition returned them ordered.
+
+5. The wallet service runs as three instances in one consumer group, each with its own per-player
+   lanes. Why does each player's order still hold?
+
+   Because instances don't share partitions. Each kafka partition will be handled by a single
+   server instance, which brings in an upper bound on the number of worker instances at max the
+   number of kafka partitions.
 
 ### Lesson
 What did this exercise teach you?
 
+- From the producer's side it's important to understand how we control the partition where an
+  event lands.
+- Designing a topic well, with enough partitions upfront is the best recommendation.
+- Consumers can process out of order even if kafka guarantees order within a partition if
+  multi-threading is not implemented properly.
+- Kafka's admin api has powerful operations that should be understood well and used cautiously.
+
 ### Feedback
-YYYY-MM-DD: how did the exercise feel (fair, difficult, inconsistent, ...)
+2026-12-04: A good introduction for kafka-clients, with a look under the hood at some of the stuff
+spring abstracts away. Fundamentals for kafka are explained well and the admin api is used hands
+on. The coding itself was above my expectations in difficulty, and used testing tricks that are
+interesting to study in themselves.
