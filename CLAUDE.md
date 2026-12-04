@@ -34,6 +34,12 @@ production: well enough to explain it on the fly, failure case included.
   numbered list. A scenario gets its number when it's built and moves from the roadmap to the
   README's list. Cross-references use lesson names, never numbers.
 - The README opens with the symptom, as a business would report it, under the lesson title.
+- Each step opens with its goal: the behaviour the code must end up with (refuse, wait, retry,
+  commit), stated in its first lines, not in a details list. Test names describe the situation
+  and must not suggest a different behaviour than the goal.
+- Each step gives the mental model before the APIs: the quantities involved and where Kafka keeps
+  them (a small sketch helps), then which calls read or change them. Difficulty may vary between
+  steps; the picture is what keeps a hard step solvable.
 - Steps: for each, the lesson in one sentence and where to look (a client setting, a listener
   callback, a committed offset, a broker log). No predictions to make before running. The bad
   behaviour shows up as a failing test whose message says what went wrong in business terms (a

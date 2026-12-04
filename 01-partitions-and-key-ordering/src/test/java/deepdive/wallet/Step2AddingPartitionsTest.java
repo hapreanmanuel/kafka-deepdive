@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -76,6 +77,46 @@ class Step2AddingPartitionsTest {
     }
 
     @Test
+    void scalingOutWhileOnePartitionWasNeverProcessedLeavesTheTopicAsItIs() throws Exception {
+        // Given a wallet topic with three partitions, and the morning's play published to it
+        String topic = DeepdiveKafka.uniqueName("wallet-events");
+        String group = DeepdiveKafka.uniqueName("wallet");
+        DeepdiveKafka.createTopic(topic, 3);
+        try (Admin admin = DeepdiveKafka.admin();
+             WalletEventPublisher publisher = new WalletEventPublisher(DeepdiveKafka.bootstrapServers(), topic)) {
+            WalletDay.morning(WalletDay.players(8)).forEach(publisher::publish);
+
+            // and the wallet service caught up everywhere except the busiest partition, where its
+            // consumer group has never committed: those events are still to be applied
+            Map<TopicPartition, Long> ends = endOffsets(admin, topic);
+            TopicPartition untouched = ends.entrySet().stream()
+                    .max(Map.Entry.comparingByValue()).orElseThrow().getKey();
+            Map<TopicPartition, OffsetAndMetadata> offsets = new HashMap<>();
+            ends.forEach((tp, end) -> {
+                if (!tp.equals(untouched)) {
+                    offsets.put(tp, new OffsetAndMetadata(end));
+                }
+            });
+            admin.alterConsumerGroupOffsets(group, offsets).all().get();
+            log.info("Group {} committed offsets: {}; never committed in {}, which holds {} events",
+                    group, offsets, untouched, ends.get(untouched));
+
+            // When the platform team scales the topic out to six partitions
+            boolean scaled = new WalletTopic(admin, topic, group).scaleOut(6);
+
+            // Then the topic keeps its three partitions
+            int partitions = admin.describeTopics(List.of(topic)).allTopicNames().get()
+                    .get(topic).partitions().size();
+            log.info("Scaled out: {}; partitions now: {}", scaled, partitions);
+            assertFalse(scaled, String.format("The topic was scaled out although the wallet had never"
+                    + " applied the %d events in %s: those players' next events would land in other"
+                    + " partitions while these still wait. Look at what the group's committed offsets"
+                    + " say about a partition it never committed in.", ends.get(untouched), untouched));
+            assertEquals(3, partitions, "Partitions after a refused scale-out");
+        }
+    }
+
+    @Test
     void scalingOutOnceTheWalletHasCaughtUpRaisesThePartitionCount() throws Exception {
         // Given a wallet topic with three partitions, and the morning's play published to it
         String topic = DeepdiveKafka.uniqueName("wallet-events");
@@ -100,6 +141,19 @@ class Step2AddingPartitionsTest {
                     + " short of consumers at peak hours.");
             assertEquals(6, partitions, "Partitions after a scale-out reported as done");
         }
+    }
+
+    /** The end offset of every partition of the topic. */
+    private static Map<TopicPartition, Long> endOffsets(Admin admin, String topic)
+            throws ExecutionException, InterruptedException {
+        int count = admin.describeTopics(List.of(topic)).allTopicNames().get().get(topic).partitions().size();
+        Map<TopicPartition, OffsetSpec> request = new HashMap<>();
+        for (int p = 0; p < count; p++) {
+            request.put(new TopicPartition(topic, p), OffsetSpec.latest());
+        }
+        Map<TopicPartition, Long> ends = new HashMap<>();
+        admin.listOffsets(request).all().get().forEach((tp, info) -> ends.put(tp, info.offset()));
+        return ends;
     }
 
     /** Sets the group's committed offset on every partition to its first or its last offset. */

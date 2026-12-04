@@ -114,25 +114,44 @@ topic; every partition order must leave each player on 5.00 with nothing rejecte
 sends many keys to a new partition, while their older records stay where they were. Until the
 old records are processed, one player's events sit in two partitions, in no guaranteed order.
 
-**Look at:** `WalletTopic.scaleOut`, `Admin.listConsumerGroupOffsets` (where the wallet's group
-has got to), `Admin.describeTopics` (the topic's partitions) and `Admin.listOffsets` with
-`OffsetSpec.latest()` (where each partition ends). The test logs each player's partitions before
-and after the scale-out.
+**Goal:** `scaleOut` decides on the spot. It scales out when that can't split a player's
+unprocessed events, and otherwise returns `false` and leaves the topic as it is. It never waits,
+and throws nothing.
 
-Details that aren't the lesson:
+**The picture:** for each partition, two positions matter.
 
-- The group's committed offsets come back only for partitions it has committed in. A partition
-  with no committed offset hasn't been started: everything in it is still to process.
-- Scaling out is safe only when the lag is 0 in every partition. Otherwise `scaleOut` returns
-  `false` and leaves the topic as it is; no exception.
+```
+partition 0:  [ e0 | e1 | e2 | e3 | e4 | e5 | e6 ]
+                          ^                      ^
+                 committed offset (2)      end offset (7)
+                 next record the group     where the next record
+                 will read                 will be written
+
+lag = end offset - committed offset = 5 records still to process
+```
+
+Scaling out is safe only when the lag is 0 in every partition. Kafka keeps the two positions in
+different places: the committed offset per consumer group (the group has saved it), the end
+offset per partition (the log knows it). That's why they come from different calls. A partition
+where the group has never committed has no committed offset at all: the group hasn't started it,
+so everything in it is still to process.
+
+**Look at:** `WalletTopic.scaleOut`; `Admin.listConsumerGroupOffsets` for the group's committed
+offsets (it returns only partitions the group has committed in); `Admin.describeTopics` for the
+topic's partitions, and `Admin.listOffsets` with `OffsetSpec.latest()` for where each one ends.
+The test logs each player's partitions before and after the scale-out.
+
+One detail that isn't the lesson:
+
 - A running producer notices new partitions only when it refreshes its metadata
   (`metadata.max.age.ms`, 5 minutes by default). The test publishes the evening from a game
   server started after the scale-out, so its producer sees the new count at once.
 
 **Test:** `Step2AddingPartitionsTest`. The first test scales out while the wallet's group hasn't
 applied the morning's play yet, then publishes the evening's: every partition order must still
-work. The second scales out once the group has caught up: the topic must then really get six
-partitions. Step 1 must be solved first.
+work. The second scales out while the group has caught up everywhere except one partition it
+never committed in: the topic must stay as it is. The third scales out once the group has caught
+up: the topic must then really get six partitions. Step 1 must be solved first.
 
 A check of the group's lag protects the events already published. It doesn't stop producers
 writing during the change, and it can't change the fact that a partition count can only go up.

@@ -48,3 +48,7 @@ target questions are in `QUESTIONS.md`.
   test scaffolding); CLAUDE.md rule that `src/main` follows it and READMEs get an "In a real
   service" section; 01's README gets that section. 01's code left as is while Manu solves it; the
   rule applies from offset-commits on. `docs/test-techniques.md` explains the tests' tools.
+- 2026-12-04: 01 solved up to step 2 by Manu, who needed step-by-step hints there: step 2 now opens
+  with its goal and a sketch of committed versus end offsets, and gets a third test (a partition
+  the group never committed in) that the first solution missed; verified on the reference and on
+  that solution. CLAUDE.md: goal first, mental model before APIs, test names that don't mislead.
