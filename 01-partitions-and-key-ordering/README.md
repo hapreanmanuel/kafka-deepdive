@@ -97,6 +97,8 @@ Where ordering is decided, from the producer to the consumer's threads:
 2. The partition count is part of that decision too, so changing it moves keys.
 3. Order read from a partition survives only as far as the consumer keeps it.
 
+Once the tests pass, the Debrief at the end asks what the scenario taught.
+
 ### Step 1: the key decides the partition
 
 **Lesson:** Kafka keeps order per partition, and the key is how you choose what shares a
@@ -232,3 +234,22 @@ change to the topic) call for:
 
 Connects to offset-commits (a thread pool also decides *when* an offset is safe to commit) and
 rebalances-mid-batch (a partition moving to another consumer is another way order can bend).
+
+## Debrief
+
+### Questions
+1. Wallet events were keyed by event id and every partition was read in order. Why did the
+   wallet still reject a player's bet?
+2. A topic goes from three partitions to six. Which of a player's records move, which stay,
+   and why might a running producer keep using three?
+3. Admin.listConsumerGroupOffsets returns no entry for one partition. What does that say, and
+   what is that partition's lag?
+4. A consumer hands polled records to a fixed pool of eight threads. How can two events from
+   the same partition end up applied in the wrong order?
+5. Why do per-player lanes still keep order when the wallet runs as three instances?
+
+### Lesson
+What did this exercise teach you?
+
+### Feedback
+YYYY-MM-DD: how did the exercise feel (fair, difficult, inconsistent, ...)

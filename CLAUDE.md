@@ -9,7 +9,7 @@ production: well enough to explain it on the fly, failure case included.
 
 - **Claude** writes each scenario's given parts: the symptom, the tests, the README steps, the
   stubs, and the shared harness (containers, topic and consumer-group helpers, data generators).
-- **Manu** writes the code that makes the tests pass, and the findings section at the end.
+- **Manu** writes the code that makes the tests pass, and the Debrief at the end.
 - Claude explains, reviews, and points to where to look. Claude writes Manu's parts only when
   asked.
 - Manu makes every commit and push. Leave changes uncommitted.
@@ -21,7 +21,7 @@ production: well enough to explain it on the fly, failure case included.
 - One branch, `main`. The repository is a codebase Manu wrote and can point to, not a repeatable
   exercise. Claude amends the scenario's exercise commit only when Manu asks.
 - Per scenario: one commit adds it (README, tests, stubs), then Manu solves it and commits
-  "Solve NN short-name", with the README's findings section filled in.
+  "Solve NN short-name", with the README's Debrief filled in.
 - Keep that pair of commits clean, and keep refactoring of solved scenarios small: a solutions
   branch may be built from this history later, with each statement commit as the unsolved state.
 
@@ -65,8 +65,12 @@ production: well enough to explain it on the fly, failure case included.
 - An "In a real service" section, before Running, lists what the scenario's service code does
   differently from production on purpose, and what production does instead.
 - The README ends with an investigation path: which tools a symptom like this calls for, and
-  which other scenarios it connects to. After solving, Manu adds a findings section: what was
-  measured, what surprised, and the takeaway in Manu's words.
+  which other scenarios it connects to. Last comes a Debrief for Manu to fill in after solving,
+  always in this shape: `### Questions` (numbered questions specific to the scenario, each
+  standing on its own, that someone who solved it can answer), `### Lesson` ("What did this
+  exercise teach you?") and `### Feedback` (dated entries: how the exercise felt, such as fair,
+  difficult or inconsistent). The Steps thread ends by pointing to it. Feedback gets acted on:
+  fix the files it names, and carry the lessons into the next scenario.
 - Each scenario has a `READER.md` beside its README: the core of the problem from several angles
   (why Kafka is designed this way, what the alternatives cost, how other systems such as
   RabbitMQ or a database solve the same thing), real incidents and stories with their sources,
