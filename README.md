@@ -31,6 +31,8 @@ behind it, and works through it in steps with given tests.
 
 1. [Partitions and key ordering](01-partitions-and-key-ordering/README.md): bets refused for
    "insufficient funds" right after a win, and wins rejected for bets "never placed".
+2. [Offset commits](02-offset-commits/README.md): winning bets never paid after a crash, and bets
+   paid twice after a deploy.
 
 Planned scenarios, in build order: [ROADMAP.md](ROADMAP.md). The questions this repository
 answers: [QUESTIONS.md](QUESTIONS.md).

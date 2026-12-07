@@ -21,6 +21,7 @@
     <modules>
         <module>kafka</module>
         <module>01-partitions-and-key-ordering</module>
+        <module>02-offset-commits</module>
     </modules>
 
     <properties>

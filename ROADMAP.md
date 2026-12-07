@@ -8,9 +8,6 @@ first reader with sources. Building a scenario moves its draft to `NN-lesson-nam
 
 ## Consuming
 
-- **offset-commits:** after a deploy, some bets are never settled and others are settled twice.
-  The committed offset is the next record to read; auto-commit, committing before processing
-  (lost on a crash) and after it (redelivered on a crash); `commitSync` against `commitAsync`.
 - **rebalances-mid-batch:** scaling the settlement service out pays some wins twice, and a slow
   batch makes the group rebalance over and over. Partitions revoked mid-batch, committing in
   `onPartitionsRevoked`, `max.poll.interval.ms`, eager against cooperative rebalancing, static
