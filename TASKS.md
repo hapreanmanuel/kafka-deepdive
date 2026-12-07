@@ -52,3 +52,17 @@ target questions are in `QUESTIONS.md`.
   with its goal and a sketch of committed versus end offsets, and gets a third test (a partition
   the group never committed in) that the first solution missed; verified on the reference and on
   that solution. CLAUDE.md: goal first, mental model before APIs, test names that don't mislead.
+- 2026-12-04: 01 solved and committed by Manu; scenario READMEs end with a Debrief (questions,
+  lesson, dated feedback). 02-offset-commits built from its draft with three steps (auto-commit
+  with a worker, commit on shutdown, contiguous watermark); the commitSync/commitAsync step was
+  dropped as untestable and folded into step 2. Each step has its own consumer class. Crashes are
+  a `Consumer` proxy that leaves the group without committing. Verified: as shipped 4 red (step
+  2's crash test green by design); blind Sonnet reference all green after its gap list sharpened
+  steps 1-3; wrong solutions (commitSync after handing to the worker, committing from `close()`,
+  watermark without +1, committing only when idle) each fail; auto-commit with payouts on the
+  polling thread passes step 1, as the README says.
+- 2026-12-07: 02 solved by Manu (step 1 with auto-commit off and a commit after the batch). Step
+  2's README now says its crash test passes as shipped; step 3's README names the two threading
+  traps (keep the empty set in the map, read the lowest offset in one non-removing call) after
+  Manu fell into both. Riddle-style hints worked; the README holding everything was what Manu
+  valued most. Branches: `main` holds the exercises, `solved` follows it with Manu's solutions.

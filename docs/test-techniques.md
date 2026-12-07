@@ -63,6 +63,36 @@ no active members.
 - **Wide margins.** Where time is part of the assertion, the gap is large (a five-second delay
   against a two-second limit), so a slow machine doesn't make the test flaky.
 
+## Crashes and deploys
+
+- **A crash, through a proxy.** A killed process runs no shutdown code and sends nothing more.
+  `Crash.wrap` (offset-commits) puts the consumer behind a `java.lang.reflect.Proxy` that
+  implements the `Consumer` interface and forwards every call to the real consumer. After
+  `crash.now()`, every call fails instead, except `wakeup()` and `close()`, which do nothing. The
+  service's poll loop dies on its next call, and nothing more is committed. A proxy works here
+  because the service takes a `Consumer` interface, not a `KafkaConsumer`.
+- **Leaving the group without committing.** A dead consumer stays in its group until its session
+  times out (45 seconds by default), which would make every restart slow. So the proxy, on the
+  polling thread's first call after the crash, closes the real consumer: closing leaves the group
+  at once. With auto-commit on, closing also commits the position, so the proxy first moves the
+  position back to the committed offsets (`committed()`, then `seek()`), and that commit changes
+  nothing.
+- **Work after the crash.** Threads the service started keep running after the proxy stops the
+  poll loop. The spied `SettlementService` makes every payout after the crash do nothing, the way
+  a killed process makes no more database writes.
+- **A deploy.** The test calls the service's own `close()` and waits for its thread to end: the
+  shutdown path a real deploy runs.
+- **A database that outlives the process.** Every instance in a test gets its own
+  `SettlementService` but the same `PayoutRepository`, so what one instance paid is still there
+  for the next.
+- **Reading what the group committed.** `Admin.listConsumerGroupOffsets` reads the committed
+  offsets from outside the group, the way `kafka-consumer-groups.sh --describe` does, without
+  joining it.
+- **Waiting for the restart to finish.** "The group has committed the end of the partition", or a
+  marker record published after the restart has been processed, says the new instance is done:
+  on a single partition, records are processed in order, so everything before the marker came
+  first.
+
 ## Reading a test
 
 - **Given / When / Then** comments mark setup, the action under test, and the checks.
@@ -77,5 +107,6 @@ no active members.
   [singleton containers](https://java.testcontainers.org/test_framework_integration/manual_lifecycle_control/#singleton-containers)
 - [`KafkaConsumer` Javadoc: manual partition assignment, `seek`, `endOffsets`](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)
 - [`Admin` Javadoc: `listOffsets`, `alterConsumerGroupOffsets`](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/admin/Admin.html)
+- [`java.lang.reflect.Proxy` Javadoc](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Proxy.html)
 - [Mockito: spying on real objects](https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#spy)
 - [Awaitility usage](https://github.com/awaitility/awaitility/wiki/Usage)
