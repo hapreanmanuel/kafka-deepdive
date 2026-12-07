@@ -83,6 +83,7 @@ public class BatchCommitSettlementConsumer implements Runnable, AutoCloseable {
             }
         } catch (WakeupException e) {
             // close() was called
+            consumer.commitSync();
         } finally {
             consumer.close();
         }

@@ -8,12 +8,17 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.common.errors.WakeupException;
 import org.apache.kafka.common.serialization.StringDeserializer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -26,6 +31,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class WorkerSettlementConsumer implements Runnable, AutoCloseable {
 
+    private static final Logger log = LoggerFactory.getLogger(WorkerSettlementConsumer.class);
     private final Consumer<String, BetSettled> consumer;
     private final String topic;
     private final SettlementService settlements;
@@ -45,8 +51,8 @@ public class WorkerSettlementConsumer implements Runnable, AutoCloseable {
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers,
                 ConsumerConfig.GROUP_ID_CONFIG, groupId,
                 ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest",
-                // the consumer saves its position by itself, every second
-                ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, true,
+                // auto commit disabled
+                ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false,
                 ConsumerConfig.AUTO_COMMIT_INTERVAL_MS_CONFIG, 1000,
                 ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class,
                 ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, BetSettledDeserializer.class);
@@ -58,12 +64,23 @@ public class WorkerSettlementConsumer implements Runnable, AutoCloseable {
             consumer.subscribe(List.of(topic));
             while (true) {
                 ConsumerRecords<String, BetSettled> records = consumer.poll(Duration.ofMillis(100));
+                List<Future<?>> settlementFutures = new ArrayList<>();
                 for (ConsumerRecord<String, BetSettled> record : records) {
-                    worker.execute(() -> settlements.settle(record.value()));
+                    settlementFutures.add(worker.submit(() -> settlements.settle(record.value())));
                 }
+                // Wait for the settlements to complete
+                for (Future<?> settlementFuture : settlementFutures) {
+                    settlementFuture.get();
+                }
+                // Commit once to the kafka consumer
+                consumer.commitSync();
             }
+        } catch (ExecutionException e) {
+            log.error("Failure during execution.", e);
         } catch (WakeupException e) {
             // close() was called
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } finally {
             consumer.close();
         }

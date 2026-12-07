@@ -17,7 +17,9 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -41,6 +43,8 @@ public class LaneSettlementConsumer implements Runnable, AutoCloseable {
     private final PlayerLanes lanes = new PlayerLanes(8);
     // per partition, the highest offset whose payout has finished; written by the lanes
     private final Map<TopicPartition, Long> highestPaid = new ConcurrentHashMap<>();
+    // per partition, the offsets handed to a lane and not yet paid; added by the polling thread, removed by the lanes
+    private final Map<TopicPartition, ConcurrentSkipListSet<Long>> inFlightOffsets = new ConcurrentHashMap<>();
     private Map<TopicPartition, OffsetAndMetadata> lastCommitted = Map.of();
 
     public LaneSettlementConsumer(Consumer<String, BetSettled> consumer, String topic,
@@ -65,14 +69,26 @@ public class LaneSettlementConsumer implements Runnable, AutoCloseable {
     @Override
     public void run() {
         try {
+
             consumer.subscribe(List.of(topic));
             while (true) {
                 ConsumerRecords<String, BetSettled> records = consumer.poll(Duration.ofMillis(100));
                 for (ConsumerRecord<String, BetSettled> record : records) {
                     TopicPartition partition = new TopicPartition(record.topic(), record.partition());
+
+                    // What the consumer has to know, per partition, is which offsets are still running.
+                    inFlightOffsets.computeIfAbsent(partition, k -> new ConcurrentSkipListSet<>())
+                            .add(record.offset());
+
                     lanes.execute(record.key(), () -> {
                         settlements.settle(record.value());
                         highestPaid.merge(partition, record.offset(), Math::max);
+
+                        // The lane knows when the payout is done, so it removes the offset when done.
+                        inFlightOffsets.computeIfPresent(partition, (k, set) -> {
+                            set.remove(record.offset());
+                            return set;
+                        });
                     });
                 }
                 commitProgress();
@@ -111,7 +127,23 @@ public class LaneSettlementConsumer implements Runnable, AutoCloseable {
     /** Per partition, the offset to commit: the next record the group should read after a restart. */
     private Map<TopicPartition, OffsetAndMetadata> offsetsToCommit() {
         Map<TopicPartition, OffsetAndMetadata> offsets = new HashMap<>();
-        highestPaid.forEach((partition, offset) -> offsets.put(partition, new OffsetAndMetadata(offset + 1)));
+
+        // If there are offsets in flight, the lowest one is the safe offset to commit.
+        inFlightOffsets.forEach((partition, inFlight) -> {
+            Long lowest;
+            try {
+                lowest = inFlight.first();
+            } catch (NoSuchElementException e) {
+                lowest = null;
+            }
+            if (lowest != null) {
+                offsets.put(partition, new OffsetAndMetadata(lowest));
+            }
+        });
+
+        // With nothing in flight, it is the last offset handed out, plus one
+        highestPaid.forEach((partition, offset) -> offsets.putIfAbsent(partition, new OffsetAndMetadata(offset + 1)));
+
         return offsets;
     }
 }

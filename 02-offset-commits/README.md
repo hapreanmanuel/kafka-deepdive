@@ -346,6 +346,7 @@ idempotency-keys-and-deduplication (making the repeats of at-least-once harmless
 1. A consumer with auto-commit on hands each record to a worker thread and returns to `poll()`.
    The process is killed while the worker still has records queued. What happens to them, and
    why?
+// TODO
 2. With auto-commit on and every record processed on the polling thread before the next `poll()`,
    which guarantee do you get, at most once or at least once? Why?
 3. A consumer commits every ten records with `commitAsync` and does nothing special on shutdown.
@@ -358,5 +359,11 @@ idempotency-keys-and-deduplication (making the repeats of at-least-once harmless
 ### Lesson
 What did this exercise teach you?
 
+The basics of offset committing from the consumer side
+
 ### Feedback
 YYYY-MM-DD: how did the exercise feel (fair, difficult, inconsistent, ...)
+
+2026-12-07: I liked how it offered multiple correct solutions and allowed the developer to decide which one he wants to use,
+and the fact that it contains everything needed to solve the exercise. It shows some real flaws which are easy to miss when looking at code,
+and some interesting testing techniques
