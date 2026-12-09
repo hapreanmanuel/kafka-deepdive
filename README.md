@@ -33,6 +33,8 @@ behind it, and works through it in steps with given tests.
    "insufficient funds" right after a win, and wins rejected for bets "never placed".
 2. [Offset commits](02-offset-commits/README.md): winning bets never paid after a crash, and bets
    paid twice after a deploy.
+3. [Rebalances mid-batch](03-rebalances-mid-batch/README.md): wins paid twice after scaling out,
+   and payouts stuck in a loop of rebalances on busy evenings.
 
 Planned scenarios, in build order: [ROADMAP.md](ROADMAP.md). The questions this repository
 answers: [QUESTIONS.md](QUESTIONS.md).

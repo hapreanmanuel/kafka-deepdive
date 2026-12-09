@@ -11,8 +11,19 @@ target questions are in `QUESTIONS.md`.
 
 ## Now
 
-- Current: 01-partitions-and-key-ordering, prepared and verified, for Manu to commit and solve.
-  Next on the roadmap: offset-commits.
+- Current: 03-rebalances-mid-batch, prepared and verified, for Manu to commit on `main` ("Add 03
+  rebalances-mid-batch") and solve. Next on the roadmap: idempotency-keys-and-deduplication.
+- Drill candidates from 03:
+  - A consumer group's member pays records on its polling thread and commits every ten. A second
+    member joins. When does the rebalance reach the first member's code, what happens to the
+    records it paid since its last commit, and what does a `ConsumerRebalanceListener` do about it?
+  - A consumer's heartbeats are fine, yet it keeps being removed from its group and the same
+    records are processed again and again. What is happening, and what do `max.poll.records` and
+    `max.poll.interval.ms` each change?
+  - What do eager and cooperative rebalancing each do to a member that keeps its partitions when
+    another member joins? Which is the default with the classic protocol, and why?
+  - What does static membership (`group.instance.id`) change when one instance of a service is
+    restarted, and what does it cost if the instance never comes back?
 - Open: GitHub remote or local only (local for now).
 - Drill candidates from 01:
   - A topic has three partitions and its records are keyed by player id. What does a consumer
@@ -66,3 +77,17 @@ target questions are in `QUESTIONS.md`.
   traps (keep the empty set in the map, read the lowest offset in one non-removing call) after
   Manu fell into both. Riddle-style hints worked; the README holding everything was what Manu
   valued most. Branches: `main` holds the exercises, `solved` follows it with Manu's solutions.
+- 2026-12-07: 03-rebalances-mid-batch built from its draft, after challenging it: a plain poll
+  loop is never revoked mid-batch (callbacks run inside `poll()`), so step 1 starts from 02's
+  commit-every-ten consumer; commit on revoke plus forget revoked partitions, each with its own
+  test. Step 2: `max.poll.records` against a 2 s poll interval pinned by the test. Step 3 (one
+  step, two tests, as Manu chose): cooperative (classic assignor or `group.protocol=consumer`,
+  either passes) and static membership. Verified: as shipped 5 red; eager revokes kept partitions
+  and resets their position, evicted members get `onPartitionsLost` and `CommitFailedException`.
+  Blind Sonnet reference all green; its gap list sharpened step 2 (only the interval is
+  overridden) and step 3 (no listener needed, static works with both protocols). Wrong solutions
+  (commit without forgetting, forgetting without commit, 50 records per poll, raising the
+  interval, cooperative only, static only, Range-first assignor list, one shared instance id,
+  consumer protocol without static) each fail; the last passed until the restart gap went to 8 s
+  (the consumer protocol's 5 s heartbeat). `commitAsync` on revoke passes the tests. Draft
+  `planned/rebalances-mid-batch/` left for Manu to delete with the commit.

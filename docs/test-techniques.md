@@ -93,6 +93,25 @@ no active members.
   on a single partition, records are processed in order, so everything before the marker came
   first.
 
+## Rebalances
+
+- **Publishing to a chosen partition.** `new ProducerRecord<>(topic, partition, key, value)`
+  names the partition instead of letting the key pick it, so the test knows which instance owns
+  which bets once the group has split the partitions (rebalances-mid-batch).
+- **Watching rebalances from outside the service.** `WatchedConsumer.wrap` puts the consumer behind
+  a `java.lang.reflect.Proxy`, like the crash proxy. When the service calls `subscribe`, the proxy
+  subscribes the real consumer with a rebalance listener of its own, which records every callback
+  (revoked, assigned, lost, with the partitions) and then calls the service's own listener, if
+  any. The test reads which partitions an instance owns, what was taken from it, and how many
+  rebalances it went through, without any hook in the service.
+- **Forcing a rebalance.** Starting a second instance in the same group makes the group hand its
+  partitions out again; closing one (a clean leave) does the same. With the broker's
+  `group.initial.rebalance.delay.ms` at 0, this takes well under a second.
+- **Scaling time down.** Where the lesson is a timeout, the test sets it far below production
+  (`max.poll.interval.ms` of 2 seconds instead of 5 minutes) on top of the service's own settings,
+  and slows the work with a spy, so the ratio between the two matches production while the test
+  runs in seconds.
+
 ## Reading a test
 
 - **Given / When / Then** comments mark setup, the action under test, and the checks.

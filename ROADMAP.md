@@ -8,10 +8,6 @@ first reader with sources. Building a scenario moves its draft to `NN-lesson-nam
 
 ## Consuming
 
-- **rebalances-mid-batch:** scaling the settlement service out pays some wins twice, and a slow
-  batch makes the group rebalance over and over. Partitions revoked mid-batch, committing in
-  `onPartitionsRevoked`, `max.poll.interval.ms`, eager against cooperative rebalancing, static
-  membership, consumer lag.
 - **idempotency-keys-and-deduplication:** a client retries "debit 10" after a timeout and the
   player pays twice; a consumer crash credits a win twice. An idempotency key stored in the same
   database transaction as the effect, with a unique constraint as the last guard, at the API and

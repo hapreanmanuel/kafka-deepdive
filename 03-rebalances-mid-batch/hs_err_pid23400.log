@@ -1,0 +1,250 @@
+#
+# There is insufficient memory for the Java Runtime Environment to continue.
+# Native memory allocation (mmap) failed to map 536870912 bytes. Error detail: G1 virtual space
+# Possible reasons:
+#   The system is out of physical RAM or swap space
+#   This process is running with CompressedOops enabled, and the Java Heap may be blocking the growth of the native heap
+# Possible solutions:
+#   Reduce memory load on the system
+#   Increase physical memory or swap space
+#   Check if swap backing store is full
+#   Decrease Java heap size (-Xmx/-Xms)
+#   Decrease number of Java threads
+#   Decrease Java thread stack sizes (-Xss)
+#   Set larger code cache with -XX:ReservedCodeCacheSize=
+#   JVM is running with Zero Based Compressed Oops mode in which the Java heap is
+#     placed in the first 32GB address space. The Java Heap base address is the
+#     maximum limit for the native heap growth. Please use -XX:HeapBaseMinAddress
+#     to set the Java Heap base and to place the Java Heap above 32GB virtual address.
+# This output file may be truncated or incomplete.
+#
+#  Out of Memory Error (os_windows.cpp:3732), pid=23400, tid=49592
+#
+# JRE version:  (21.0.12+8) (build )
+# Java VM: OpenJDK 64-Bit Server VM (21.0.12+8-LTS, mixed mode, tiered, compressed oops, compressed class ptrs, g1 gc, windows-amd64)
+# No core dump will be written. Minidumps are not enabled by default on client versions of Windows
+#
+
+---------------  S U M M A R Y ------------
+
+Command Line: -javaagent:C:\Users\hapre\.m2\repository\org\mockito\mockito-core\5.23.0\mockito-core-5.23.0.jar -Xshare:off C:\Users\hapre\AppData\Local\Temp\surefire12731521854357781098\surefirebooter-20261207184309648_3.jar C:\Users\hapre\AppData\Local\Temp\surefire12731521854357781098 2026-12-07T18-43-07_913-jvmRun1 surefire-20261207184309648_1tmp surefire_0-20261207184309648_2tmp
+
+Host: AMD Ryzen 5 5600X 6-Core Processor             , 12 cores, 31G,  Windows 11 , 64 bit Build 22621 (10.0.22621.5415)
+Time: Mon Dec  7 18:43:09 2026 GTB Standard Time elapsed time: 0.008769 seconds (0d 0h 0m 0s)
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x000001aa2faf30c0):  JavaThread "Unknown thread" [_thread_in_vm, id=49592, stack(0x00000083ef300000,0x00000083ef400000) (1024K)]
+
+Stack: [0x00000083ef300000,0x00000083ef400000]
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+V  [jvm.dll+0x6e0e29]
+V  [jvm.dll+0x8bdddb]
+V  [jvm.dll+0x8c036d]
+V  [jvm.dll+0x8c0a43]
+V  [jvm.dll+0x28b406]
+V  [jvm.dll+0x6dd785]
+V  [jvm.dll+0x6d151a]
+V  [jvm.dll+0x365fce]
+V  [jvm.dll+0x36de9b]
+V  [jvm.dll+0x3bfa49]
+V  [jvm.dll+0x3bfceb]
+V  [jvm.dll+0x339df7]
+V  [jvm.dll+0x33a941]
+V  [jvm.dll+0x88835e]
+V  [jvm.dll+0x3cc9a1]
+V  [jvm.dll+0x87124c]
+V  [jvm.dll+0x45fe11]
+V  [jvm.dll+0x461a51]
+C  [jli.dll+0x52f4]
+C  [ucrtbase.dll+0x29333]
+C  [KERNEL32.DLL+0x1259d]
+C  [ntdll.dll+0x5af78]
+
+
+---------------  P R O C E S S  ---------------
+
+Threads class SMR info:
+_java_thread_list=0x00007ffa5eb94208, length=0, elements={
+}
+
+Java Threads: ( => current thread )
+Total: 0
+
+Other Threads:
+  0x000001aa31ecb130 WorkerThread "GC Thread#0"                     [id=41404, stack(0x00000083ef400000,0x00000083ef500000) (1024K)]
+  0x000001aa31edca60 ConcurrentGCThread "G1 Main Marker"            [id=41884, stack(0x00000083ef500000,0x00000083ef600000) (1024K)]
+  0x000001aa31eddd10 WorkerThread "G1 Conc#0"                       [id=26144, stack(0x00000083ef600000,0x00000083ef700000) (1024K)]
+
+[error occurred during error reporting (printing all threads), id 0xc0000005, EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007ffa5e28cb97]
+VM state: not at safepoint (not fully initialized)
+
+VM Mutex/Monitor currently owned by a thread:  ([mutex/lock_event])
+[0x00007ffa5ec086c0] Heap_lock - owner thread: 0x000001aa2faf30c0
+
+Heap address: 0x00000005c1000000, size: 8176 MB, Compressed Oops mode: Zero based, Oop shift amount: 3
+
+CDS archive(s) not mapped
+Narrow klass base: 0x0000000000000000, Narrow klass shift: 0, Narrow klass range: 0x0
+
+GC Precious Log:
+ CardTable entry size: 512
+ Card Set container configuration: InlinePtr #cards 4 size 8 Array Of Cards #cards 32 size 80 Howl #buckets 8 coarsen threshold 7372 Howl Bitmap #cards 1024 size 144 coarsen threshold 921 Card regions per heap region 1 cards per card region 8192
+
+Heap:
+ garbage-first heap   total 0K, used 0K [0x00000005c1000000, 0x00000007c0000000)
+  region size 4096K, 0 young (0K), 0 survivors (0K)
+
+[error occurred during error reporting (printing heap information), id 0xc0000005, EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007ffa5e67ab59]
+GC Heap History (0 events):
+No events
+
+Dll operation events (2 events):
+Event: 0.006 Attempting to load shared library C:\Users\hapre\.jdks\corretto-21.0.12\bin\java.dll
+Event: 0.006 Loaded shared library C:\Users\hapre\.jdks\corretto-21.0.12\bin\java.dll
+
+Deoptimization events (0 events):
+No events
+
+Classes loaded (0 events):
+No events
+
+Classes unloaded (0 events):
+No events
+
+Classes redefined (0 events):
+No events
+
+Internal exceptions (0 events):
+No events
+
+ZGC Phase Switch (0 events):
+No events
+
+VM Operations (0 events):
+No events
+
+Memory protections (0 events):
+No events
+
+Nmethod flushes (0 events):
+No events
+
+Events (0 events):
+No events
+
+
+Dynamic libraries:
+0x00007ff6f9a50000 - 0x00007ff6f9a5e000 	C:\Users\hapre\.jdks\corretto-21.0.12\bin\java.exe
+0x00007ffaf2bd0000 - 0x00007ffaf2de8000 	C:\WINDOWS\SYSTEM32\ntdll.dll
+0x00007ffaf18e0000 - 0x00007ffaf19a4000 	C:\WINDOWS\System32\KERNEL32.DLL
+0x00007ffaf00b0000 - 0x00007ffaf0483000 	C:\WINDOWS\System32\KERNELBASE.dll
+0x00007ffaecaa0000 - 0x00007ffaecb37000 	C:\WINDOWS\SYSTEM32\apphelp.dll
+0x00007ffaefcd0000 - 0x00007ffaefde1000 	C:\WINDOWS\System32\ucrtbase.dll
+0x00007ffae0d30000 - 0x00007ffae0d48000 	C:\Users\hapre\.jdks\corretto-21.0.12\bin\jli.dll
+0x00007ffae1ca0000 - 0x00007ffae1cbe000 	C:\Users\hapre\.jdks\corretto-21.0.12\bin\VCRUNTIME140.dll
+0x00007ffaf1030000 - 0x00007ffaf11e2000 	C:\WINDOWS\System32\USER32.dll
+0x00007ffadb780000 - 0x00007ffadba1c000 	C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.22621.6060_none_2712eda17382d24b\COMCTL32.dll
+0x00007ffaefdf0000 - 0x00007ffaefe16000 	C:\WINDOWS\System32\win32u.dll
+0x00007ffaf2840000 - 0x00007ffaf28e7000 	C:\WINDOWS\System32\msvcrt.dll
+0x00007ffaf2b50000 - 0x00007ffaf2b79000 	C:\WINDOWS\System32\GDI32.dll
+0x00007ffaf0650000 - 0x00007ffaf0773000 	C:\WINDOWS\System32\gdi32full.dll
+0x00007ffaf0010000 - 0x00007ffaf00aa000 	C:\WINDOWS\System32\msvcp_win.dll
+0x00007ffaf0de0000 - 0x00007ffaf0e11000 	C:\WINDOWS\System32\IMM32.DLL
+0x00007ffaec920000 - 0x00007ffaec92c000 	C:\Users\hapre\.jdks\corretto-21.0.12\bin\vcruntime140_1.dll
+0x00007ffac8540000 - 0x00007ffac85c9000 	C:\Users\hapre\.jdks\corretto-21.0.12\bin\msvcp140.dll
+0x00007ffa5df40000 - 0x00007ffa5ecea000 	C:\Users\hapre\.jdks\corretto-21.0.12\bin\server\jvm.dll
+0x00007ffaf1a40000 - 0x00007ffaf1af1000 	C:\WINDOWS\System32\ADVAPI32.dll
+0x00007ffaf1c20000 - 0x00007ffaf1cc8000 	C:\WINDOWS\System32\sechost.dll
+0x00007ffaf0840000 - 0x00007ffaf0868000 	C:\WINDOWS\System32\bcrypt.dll
+0x00007ffaf1cd0000 - 0x00007ffaf1de8000 	C:\WINDOWS\System32\RPCRT4.dll
+0x00007ffaf1670000 - 0x00007ffaf16e1000 	C:\WINDOWS\System32\WS2_32.dll
+0x00007ffaeeac0000 - 0x00007ffaeeb0d000 	C:\WINDOWS\SYSTEM32\POWRPROF.dll
+0x00007ffae7510000 - 0x00007ffae7544000 	C:\WINDOWS\SYSTEM32\WINMM.dll
+0x00007ffaeb430000 - 0x00007ffaeb43a000 	C:\WINDOWS\SYSTEM32\VERSION.dll
+0x00007ffaeeaa0000 - 0x00007ffaeeab3000 	C:\WINDOWS\SYSTEM32\UMPDC.dll
+0x00007ffaeed50000 - 0x00007ffaeed68000 	C:\WINDOWS\SYSTEM32\kernel.appcore.dll
+0x00007ffae95e0000 - 0x00007ffae95ea000 	C:\Users\hapre\.jdks\corretto-21.0.12\bin\jimage.dll
+0x00007ffae5360000 - 0x00007ffae5593000 	C:\WINDOWS\SYSTEM32\DBGHELP.DLL
+0x00007ffaf0870000 - 0x00007ffaf0c02000 	C:\WINDOWS\System32\combase.dll
+0x00007ffaf1750000 - 0x00007ffaf1828000 	C:\WINDOWS\System32\OLEAUT32.dll
+0x00007ffae0ed0000 - 0x00007ffae0f02000 	C:\WINDOWS\SYSTEM32\dbgcore.DLL
+0x00007ffaf05d0000 - 0x00007ffaf064b000 	C:\WINDOWS\System32\bcryptPrimitives.dll
+0x00007ffae7b80000 - 0x00007ffae7b90000 	C:\Users\hapre\.jdks\corretto-21.0.12\bin\instrument.dll
+0x00007ffad7740000 - 0x00007ffad7761000 	C:\Users\hapre\.jdks\corretto-21.0.12\bin\java.dll
+
+JVMTI agents:
+C:\Users\hapre\.m2\repository\org\mockito\mockito-core\5.23.0\mockito-core-5.23.0.jar path:none, loaded, not initialized, instrumentlib options:none
+
+dbghelp: loaded successfully - version: 4.0.5 - missing functions: none
+symbol engine: initialized successfully - sym options: 0x614 - pdb path: .;C:\Users\hapre\.jdks\corretto-21.0.12\bin;C:\WINDOWS\SYSTEM32;C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.22621.6060_none_2712eda17382d24b;C:\Users\hapre\.jdks\corretto-21.0.12\bin\server
+
+VM Arguments:
+jvm_args: -javaagent:C:\Users\hapre\.m2\repository\org\mockito\mockito-core\5.23.0\mockito-core-5.23.0.jar -Xshare:off 
+java_command: C:\Users\hapre\AppData\Local\Temp\surefire12731521854357781098\surefirebooter-20261207184309648_3.jar C:\Users\hapre\AppData\Local\Temp\surefire12731521854357781098 2026-12-07T18-43-07_913-jvmRun1 surefire-20261207184309648_1tmp surefire_0-20261207184309648_2tmp
+java_class_path (initial): C:\Users\hapre\AppData\Local\Temp\surefire12731521854357781098\surefirebooter-20261207184309648_3.jar
+Launcher Type: SUN_STANDARD
+
+[Global flags]
+     intx CICompilerCount                          = 4                                         {product} {ergonomic}
+     uint ConcGCThreads                            = 3                                         {product} {ergonomic}
+     uint G1ConcRefinementThreads                  = 10                                        {product} {ergonomic}
+   size_t G1HeapRegionSize                         = 4194304                                   {product} {ergonomic}
+    uintx GCDrainStackTargetSize                   = 64                                        {product} {ergonomic}
+   size_t InitialHeapSize                          = 536870912                                 {product} {ergonomic}
+   size_t MarkStackSize                            = 4194304                                   {product} {ergonomic}
+   size_t MaxHeapSize                              = 8573157376                                {product} {ergonomic}
+   size_t MinHeapDeltaBytes                        = 4194304                                   {product} {ergonomic}
+   size_t MinHeapSize                              = 8388608                                   {product} {ergonomic}
+    uintx NonNMethodCodeHeapSize                   = 5839372                                {pd product} {ergonomic}
+    uintx NonProfiledCodeHeapSize                  = 122909434                              {pd product} {ergonomic}
+    uintx ProfiledCodeHeapSize                     = 122909434                              {pd product} {ergonomic}
+    uintx ReservedCodeCacheSize                    = 251658240                              {pd product} {ergonomic}
+     bool SegmentedCodeCache                       = true                                      {product} {ergonomic}
+   size_t SoftMaxHeapSize                          = 8573157376                             {manageable} {ergonomic}
+     bool UseCompressedOops                        = true                           {product lp64_product} {ergonomic}
+     bool UseG1GC                                  = true                                      {product} {ergonomic}
+     bool UseLargePagesIndividualAllocation        = false                                  {pd product} {ergonomic}
+
+Logging:
+Log output configuration:
+ #0: stdout all=warning uptime,level,tags foldmultilines=false
+ #1: stderr all=off uptime,level,tags foldmultilines=false
+
+Release file:
+<release file has not been read>
+Environment Variables:
+JAVA_HOME=C:/Users/hapre/.jdks/corretto-21.0.12
+PATH=C:\Users\hapre\bin;D:\programs\Git\mingw64\bin;D:\programs\Git\usr\local\bin;D:\programs\Git\usr\bin;D:\programs\Git\usr\bin;D:\programs\Git\mingw64\bin;D:\programs\Git\usr\bin;C:\Users\hapre\bin;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0;C:\WINDOWS\System32\OpenSSH;C:\Program Files\NVIDIA Corporation\NVIDIA App\NvDLISR;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;D:\programs\Git\cmd;C:\Program Files\nodejs;C:\Program Files\GitHub CLI;C:\Program Files\dotnet;C:\Program Files\WSL;C:\Users\hapre\.mammouth\bin;C:\Users\hapre\AppData\Local\Microsoft\WindowsApps;C:\Users\hapre\.local\bin;C:\Users\hapre\AppData\Local\GitHubDesktop\bin;C:\Users\hapre\AppData\Local\Programs\DockerDesktop\resources\bin;C:\Users\hapre\.m2\repository;D:\IntelliJ IDEA Community Edition 2023.3.6\plugins\maven\lib\maven3\bin;C:\Users\hapre\.jdks\corretto-21.0.12\bin;C:\Users\hapre\AppData\Roaming\npm;C:\Users\hapre\.dotnet\tools;C:\Program Files\Common Files\Oracle\Java\javapath;C:\Users\hapre\AppData\Local\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Program Files\nodejs;C:\Program Files\GitHub CLI;D:\programs\Git\usr\bin\vendor_perl;D:\programs\Git\usr\bin\core_perl
+USERNAME=hapre
+SHELL=D:\programs\Git\usr\bin\bash.exe
+TERM=xterm-256color
+OS=Windows_NT
+PROCESSOR_IDENTIFIER=AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD
+TMP=C:\Users\hapre\AppData\Local\Temp
+TEMP=C:\Users\hapre\AppData\Local\Temp
+
+
+
+
+Periodic native trim disabled
+
+---------------  S Y S T E M  ---------------
+
+OS:
+ Windows 11 , 64 bit Build 22621 (10.0.22621.5415)
+OS uptime: 18 days 8:27 hours
+Hyper-V role detected
+
+CPU: total 12 (initial active 12) (12 cores per cpu, 2 threads per core) family 25 model 33 stepping 2 microcode 0x0, cx8, cmov, fxsr, ht, mmx, 3dnowpref, sse, sse2, sse3, ssse3, sse4a, sse4.1, sse4.2, popcnt, lzcnt, tsc, tscinvbit, avx, avx2, aes, erms, clmul, bmi1, bmi2, adx, sha, fma, vzeroupper, clflush, clflushopt, hv, rdtscp, rdpid, fsrm, f16c, cet_ss
+Processor Information for the first 12 processors :
+  Max Mhz: 3701, Current Mhz: 3701, Mhz Limit: 3701
+
+Memory: 4k page, system-wide physical 32691M (2555M free)
+TotalPageFile size 46836M (AvailPageFile size 459M)
+current process WorkingSet (physical memory assigned to process): 13M, peak: 13M
+current process commit charge ("private bytes"): 65M, peak: 577M
+
+vm_info: OpenJDK 64-Bit Server VM (21.0.12+8-LTS) for windows-amd64 JRE (21.0.12+8-LTS), built on 2026-07-15T20:38:56Z by "Administrator" with MS VC++ 17.14 (VS2022)
+
+END.
